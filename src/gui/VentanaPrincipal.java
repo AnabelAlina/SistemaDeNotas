@@ -1,6 +1,9 @@
 package gui;
 
+import app.GestorNotas;
+import exportacion.Exportable;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
@@ -10,7 +13,6 @@ import java.awt.event.WindowEvent;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
-
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -21,9 +23,6 @@ import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
-
-import app.GestorNotas;
-import exportacion.Exportable;
 import modelo.Estudiante;
 import persistencia.ConexionBD;
 import persistencia.RepositorioArchivo;
@@ -44,6 +43,7 @@ public class VentanaPrincipal extends JFrame {
     private GestorNotas gestor;
     private Exportable exportador;
     private JLabel lblEstudianteActual;
+    private JLabel lblEstadoFormato;
     private JComboBox<String> comboFormato;
     private String formatoAnterior;
 
@@ -57,52 +57,63 @@ public class VentanaPrincipal extends JFrame {
         this.formatoAnterior = OPCION_TXT;
 
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
-        setSize(580, 490);
+        setSize(640, 620);
         setLocationRelativeTo(null);
-        setLayout(new BorderLayout(12, 12));
+        setLayout(new BorderLayout(0, 0));
         getContentPane().setBackground(Estilo.COLOR_FONDO);
 
-        // Encabezado
-        JPanel norte = new JPanel(new GridLayout(2, 1, 4, 4));
-        norte.setBackground(Estilo.COLOR_FONDO);
-        norte.setBorder(BorderFactory.createEmptyBorder(15, 15, 5, 15));
+        // 1. Cabecera institucional superior
+        JPanel cabecera = new JPanel(new GridLayout(2, 1, 2, 4));
+        cabecera.setBackground(Estilo.COLOR_PRIMARIO);
+        cabecera.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 3, 0, Estilo.COLOR_ACENTO),
+                BorderFactory.createEmptyBorder(16, 20, 16, 20)
+        ));
 
         JLabel lblTitulo = new JLabel("SISTEMA DE NOTAS UNSA", SwingConstants.CENTER);
         lblTitulo.setFont(Estilo.FUENTE_TITULO);
-        lblTitulo.setForeground(Estilo.COLOR_TEXTO);
+        lblTitulo.setForeground(Color.WHITE);
 
-        lblEstudianteActual = new JLabel("", SwingConstants.CENTER);
-        lblEstudianteActual.setFont(Estilo.FUENTE_NORMAL);
-        lblEstudianteActual.setForeground(Estilo.COLOR_TEXTO);
+        JLabel lblSubtitulo = new JLabel("Universidad Nacional de San Agustín · Panel Principal", SwingConstants.CENTER);
+        lblSubtitulo.setFont(Estilo.FUENTE_PEQUENA);
+        lblSubtitulo.setForeground(new Color(220, 228, 240));
 
-        norte.add(lblTitulo);
-        norte.add(lblEstudianteActual);
-        add(norte, BorderLayout.NORTH);
+        cabecera.add(lblTitulo);
+        cabecera.add(lblSubtitulo);
+        add(cabecera, BorderLayout.NORTH);
 
-        // Botonera central
-        JPanel centro = new JPanel(new GridLayout(5, 1, 10, 10));
-        centro.setBackground(Estilo.COLOR_FONDO);
-        centro.setBorder(BorderFactory.createEmptyBorder(10, 40, 10, 40));
+        // 2. Cuerpo central con tarjetas
+        JPanel cuerpo = new JPanel(new BorderLayout(0, 14));
+        cuerpo.setBackground(Estilo.COLOR_FONDO);
+        cuerpo.setBorder(BorderFactory.createEmptyBorder(16, 24, 14, 24));
+
+        // Tarjeta de módulos principales
+        JPanel tarjetaModulos = Estilo.crearPanelTarjeta("Módulos del Sistema");
+        JPanel gridBotones = new JPanel(new GridLayout(5, 1, 0, 10));
+        gridBotones.setBackground(Estilo.COLOR_TARJETA);
 
         Escucha escucha = new Escucha();
-        centro.add(crearBoton("Gestión académica (estudiantes, ciclos, cursos)", "ACADEMICA", escucha));
-        centro.add(crearBoton("Registro de notas (exámenes, continuas, sustitutorio)", "NOTAS", escucha));
-        centro.add(crearBoton("Análisis de notas (promedios, estado, estadísticas)", "ANALISIS", escucha));
-        centro.add(crearBoton("Exportar reporte CSV", "EXPORTAR", escucha));
-        centro.add(crearBoton("Guardar datos", "GUARDAR", escucha));
-        add(centro, BorderLayout.CENTER);
+        gridBotones.add(crearBotonPrincipal("Gestión académica (estudiantes, ciclos, cursos)", "ACADEMICA", Estilo.COLOR_PRIMARIO, escucha));
+        gridBotones.add(crearBotonPrincipal("Registro de notas (exámenes, continuas, sustitutorio)", "NOTAS", Estilo.COLOR_PRIMARIO, escucha));
+        gridBotones.add(crearBotonPrincipal("Análisis de notas (promedios, estado, estadísticas)", "ANALISIS", Estilo.COLOR_ACENTO, escucha));
+        gridBotones.add(crearBotonSecundario("Exportar reporte CSV", "EXPORTAR", escucha));
+        gridBotones.add(crearBotonSecundario("Guardar datos", "GUARDAR", escucha));
 
-        // Panel inferior: formato de guardado y botón Cargar datos
-        JPanel sur = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
-        sur.setBackground(Estilo.COLOR_FONDO);
-        sur.setBorder(BorderFactory.createEmptyBorder(0, 15, 10, 15));
+        tarjetaModulos.add(gridBotones, BorderLayout.CENTER);
+        cuerpo.add(tarjetaModulos, BorderLayout.CENTER);
+
+        // Tarjeta de persistencia / formato de guardado
+        JPanel tarjetaPersistencia = Estilo.crearPanelTarjeta("Almacenamiento de Datos");
+        JPanel filaPersistencia = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        filaPersistencia.setBackground(Estilo.COLOR_TARJETA);
 
         JLabel lblFormato = new JLabel("Formato de guardado:");
         lblFormato.setFont(Estilo.FUENTE_NORMAL);
         lblFormato.setForeground(Estilo.COLOR_TEXTO);
 
-        comboFormato = new JComboBox<>(new String[] { OPCION_TXT, OPCION_DAT, OPCION_BD });
-        comboFormato.setFont(Estilo.FUENTE_NORMAL);
+        String[] opcionesFormato = { OPCION_TXT, OPCION_DAT, OPCION_BD };
+        comboFormato = new JComboBox<String>(opcionesFormato);
+        Estilo.estilizarCombo(comboFormato);
         comboFormato.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -110,12 +121,35 @@ public class VentanaPrincipal extends JFrame {
             }
         });
 
-        JButton btnCargar = crearBoton("Cargar datos", "CARGAR", escucha);
+        JButton btnCargar = crearBotonSecundario("Cargar datos", "CARGAR", escucha);
 
-        sur.add(lblFormato);
-        sur.add(comboFormato);
-        sur.add(btnCargar);
-        add(sur, BorderLayout.SOUTH);
+        filaPersistencia.add(lblFormato);
+        filaPersistencia.add(comboFormato);
+        filaPersistencia.add(btnCargar);
+        tarjetaPersistencia.add(filaPersistencia, BorderLayout.CENTER);
+
+        cuerpo.add(tarjetaPersistencia, BorderLayout.SOUTH);
+        add(cuerpo, BorderLayout.CENTER);
+
+        // 3. Barra inferior de estado
+        JPanel barraEstado = new JPanel(new BorderLayout(10, 0));
+        barraEstado.setBackground(Estilo.COLOR_TARJETA);
+        barraEstado.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, Estilo.COLOR_BORDE),
+                BorderFactory.createEmptyBorder(8, 16, 8, 16)
+        ));
+
+        lblEstudianteActual = new JLabel("");
+        lblEstudianteActual.setFont(Estilo.FUENTE_PEQUENA);
+        lblEstudianteActual.setForeground(Estilo.COLOR_TEXTO);
+
+        lblEstadoFormato = new JLabel("Formato: " + OPCION_TXT, SwingConstants.RIGHT);
+        lblEstadoFormato.setFont(Estilo.FUENTE_PEQUENA);
+        lblEstadoFormato.setForeground(Estilo.COLOR_TEXTO_SUAVE);
+
+        barraEstado.add(lblEstudianteActual, BorderLayout.WEST);
+        barraEstado.add(lblEstadoFormato, BorderLayout.EAST);
+        add(barraEstado, BorderLayout.SOUTH);
 
         addWindowFocusListener(new WindowAdapter() {
             @Override
@@ -134,10 +168,17 @@ public class VentanaPrincipal extends JFrame {
         actualizarEstudianteActual();
         setVisible(true);
     }
-
-    private JButton crearBoton(String texto, String comando, ActionListener escucha) {
+    private JButton crearBotonPrincipal(String texto, String comando, Color colorFondo, ActionListener escucha) {
         JButton boton = new JButton(texto);
-        boton.setFont(Estilo.FUENTE_NORMAL);
+        Estilo.estilizarBoton(boton, colorFondo);
+        boton.setActionCommand(comando);
+        boton.addActionListener(escucha);
+        return boton;
+    }
+
+    private JButton crearBotonSecundario(String texto, String comando, ActionListener escucha) {
+        JButton boton = new JButton(texto);
+        Estilo.estilizarBotonSecundario(boton);
         boton.setActionCommand(comando);
         boton.addActionListener(escucha);
         return boton;
@@ -151,8 +192,11 @@ public class VentanaPrincipal extends JFrame {
         JTextField txtUrl = new JTextField(ConexionBD.getUrl(), 26);
         JTextField txtUsuario = new JTextField(ConexionBD.getUsuario(), 16);
         JPasswordField txtClave = new JPasswordField(16);
+        Estilo.estilizarCampo(txtUrl);
+        Estilo.estilizarCampo(txtUsuario);
+        Estilo.estilizarCampo(txtClave);
 
-        JPanel panel = new JPanel(new GridLayout(3, 2, 6, 6));
+        JPanel panel = new JPanel(new GridLayout(3, 2, 8, 8));
         panel.add(new JLabel("URL JDBC:"));
         panel.add(txtUrl);
         panel.add(new JLabel("Usuario:"));
@@ -196,6 +240,7 @@ public class VentanaPrincipal extends JFrame {
             gestor.setRepositorio(new RepositorioArchivo(RUTA_TXT));
             formatoAnterior = OPCION_TXT;
         }
+        actualizarBarraEstado();
     }
 
     private void cargarDatos() {
@@ -280,14 +325,20 @@ public class VentanaPrincipal extends JFrame {
                     "Error al cargar", JOptionPane.ERROR_MESSAGE);
         }
     }
-
     private void actualizarEstudianteActual() {
         Estudiante actual = gestor.getActual();
         if (actual == null) {
-            lblEstudianteActual.setText("Sin estudiantes registrados (abre Gestión académica)");
+            lblEstudianteActual.setText("Estudiante: Sin registro (abre Gestión académica)");
         } else {
-            lblEstudianteActual.setText("Estudiante actual: " + actual.getNombreCompleto()
+            lblEstudianteActual.setText("Estudiante: " + actual.getNombreCompleto()
                     + " (CUI " + actual.getCodigo() + ")");
+        }
+        actualizarBarraEstado();
+    }
+
+    private void actualizarBarraEstado() {
+        if (lblEstadoFormato != null && comboFormato != null) {
+            lblEstadoFormato.setText("Formato: " + comboFormato.getSelectedItem());
         }
     }
 

@@ -1,10 +1,12 @@
 package gui;
 
+import app.GestorNotas;
+import excepciones.PesoInvalidoException;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFrame;
@@ -12,38 +14,21 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
-
-import app.GestorNotas;
-import excepciones.PesoInvalidoException;
 import modelo.Ciclo;
 import modelo.Curso;
 import modelo.Estudiante;
 import modelo.Persona;
 
-/**
- * Ventana de gestión académica: registrar estudiantes, agregar ciclos,
- * cargar cursos (predeterminados o manuales) y corregir (quitar, cambiar meta).
- * Reemplaza al MenuAcademico de la consola.
- */
 public class VentanaAcademica extends JFrame {
 
     private GestorNotas gestor;
     private SelectorCurso selector;
 
-    // Formulario del estudiante
     private JTextField txtNombres, txtApellidos, txtDni, txtCui, txtCorreo, txtCarrera;
-
-    // Ciclo
     private JTextField txtCicloNombre, txtCicloAnio;
-
-    // Cursos predeterminados
     private JTextField txtMetaPredeterminada;
-
-    // Curso manual
     private JTextField txtCodigo, txtNombreCurso, txtCreditos, txtMetaManual;
     private JTextField txtCont1, txtExam1, txtCont2, txtExam2, txtCont3, txtExam3;
-
-    // Corregir
     private JTextField txtNuevaMeta;
 
     public VentanaAcademica(GestorNotas gestor) {
@@ -54,120 +39,126 @@ public class VentanaAcademica extends JFrame {
         this.gestor = gestor;
 
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setSize(900, 650);
+        setSize(1180, 780);
         setLocationRelativeTo(null);
-        setLayout(new BorderLayout(10, 10));
+        setLayout(new BorderLayout(12, 12));
         getContentPane().setBackground(Estilo.COLOR_FONDO);
+
+        JPanel contenedor = new JPanel(new BorderLayout(12, 12));
+        contenedor.setBackground(Estilo.COLOR_FONDO);
+        contenedor.setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
 
         Escucha escucha = new Escucha();
 
-        // NORTH: selector de estudiante, ciclo y curso
         selector = new SelectorCurso(gestor);
-        add(selector, BorderLayout.NORTH);
+        contenedor.add(selector, BorderLayout.NORTH);
+        contenedor.add(crearPanelEstudiante(escucha), BorderLayout.WEST);
 
-        // WEST: formulario del estudiante
-        add(crearPanelEstudiante(escucha), BorderLayout.WEST);
-
-        // CENTER: ciclos, cursos y correcciones
-        JPanel centro = new JPanel(new BorderLayout(5, 5));
+        JPanel centro = new JPanel(new BorderLayout(0, 10));
         centro.setBackground(Estilo.COLOR_FONDO);
 
-        JPanel arriba = new JPanel(new GridLayout(0, 1, 5, 5));
+        JPanel arriba = new JPanel(new GridLayout(0, 1, 0, 10));
         arriba.setBackground(Estilo.COLOR_FONDO);
         arriba.add(crearPanelCiclo(escucha));
         arriba.add(crearPanelPredeterminados(escucha));
+
         centro.add(arriba, BorderLayout.NORTH);
         centro.add(crearPanelCursoManual(escucha), BorderLayout.CENTER);
         centro.add(crearPanelCorregir(escucha), BorderLayout.SOUTH);
-        add(centro, BorderLayout.CENTER);
+        contenedor.add(centro, BorderLayout.CENTER);
 
+        add(contenedor, BorderLayout.CENTER);
         setVisible(true);
     }
-
-    // ---------- Construcción de paneles ----------
-
     private JPanel crearPanelEstudiante(ActionListener escucha) {
-        JPanel panel = new JPanel(new GridLayout(7, 2, 5, 5));
-        panel.setBackground(Estilo.COLOR_FONDO);
-        panel.setBorder(BorderFactory.createTitledBorder("Registrar estudiante"));
+        JPanel tarjeta = Estilo.crearPanelTarjeta("Registrar estudiante");
 
-        txtNombres = new JTextField(12);
-        txtApellidos = new JTextField(12);
-        txtDni = new JTextField(12);
-        txtCui = new JTextField(12);
-        txtCorreo = new JTextField(12);
-        txtCarrera = new JTextField(12);
+        JPanel formulario = new JPanel(new GridLayout(6, 2, 8, 8));
+        formulario.setBackground(Estilo.COLOR_TARJETA);
 
-        agregarFila(panel, "Nombres:", txtNombres);
-        agregarFila(panel, "Apellidos:", txtApellidos);
-        agregarFila(panel, "DNI (8 dígitos):", txtDni);
-        agregarFila(panel, "CUI (8 cifras):", txtCui);
-        agregarFila(panel, "Correo (@unsa.edu.pe):", txtCorreo);
-        agregarFila(panel, "Carrera:", txtCarrera);
+        txtNombres = crearCampo(13);
+        txtApellidos = crearCampo(13);
+        txtDni = crearCampo(13);
+        txtCui = crearCampo(13);
+        txtCorreo = crearCampo(13);
+        txtCarrera = crearCampo(13);
 
-        JButton registrar = new JButton("Registrar");
-        registrar.setActionCommand("Registrar");
-        registrar.addActionListener(escucha);
-        JButton limpiar = new JButton("Limpiar");
-        limpiar.setActionCommand("Limpiar");
-        limpiar.addActionListener(escucha);
-        panel.add(registrar);
-        panel.add(limpiar);
-        return panel;
+        agregarFila(formulario, "Nombres:", txtNombres);
+        agregarFila(formulario, "Apellidos:", txtApellidos);
+        agregarFila(formulario, "DNI (8 dígitos):", txtDni);
+        agregarFila(formulario, "CUI (8 cifras):", txtCui);
+        agregarFila(formulario, "Correo (@unsa.edu.pe):", txtCorreo);
+        agregarFila(formulario, "Carrera:", txtCarrera);
+
+        JPanel botones = new JPanel(new GridLayout(1, 2, 8, 0));
+        botones.setBackground(Estilo.COLOR_TARJETA);
+        botones.add(crearBotonPrincipal("Registrar", Estilo.COLOR_PRIMARIO, escucha));
+        botones.add(crearBotonSecundario("Limpiar", escucha));
+
+        tarjeta.add(formulario, BorderLayout.CENTER);
+        tarjeta.add(botones, BorderLayout.SOUTH);
+        return tarjeta;
     }
 
     private JPanel crearPanelCiclo(ActionListener escucha) {
-        JPanel panel = new JPanel(new GridLayout(1, 5, 5, 5));
-        panel.setBackground(Estilo.COLOR_FONDO);
-        panel.setBorder(BorderFactory.createTitledBorder("Ciclo (del estudiante elegido arriba)"));
+        JPanel tarjeta = Estilo.crearPanelTarjeta("Ciclo (del estudiante elegido arriba)");
 
-        txtCicloNombre = new JTextField(8);
-        txtCicloAnio = new JTextField(6);
+        JPanel panel = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 10, 2));
+        panel.setBackground(Estilo.COLOR_TARJETA);
+
+        txtCicloNombre = crearCampo(10);
+        txtCicloAnio = crearCampo(6);
         panel.add(etiqueta("Nombre (ej. 2026-B):"));
         panel.add(txtCicloNombre);
         panel.add(etiqueta("Año:"));
         panel.add(txtCicloAnio);
-        panel.add(crearBoton("Agregar ciclo", escucha));
-        return panel;
+        panel.add(crearBotonPrincipal("Agregar ciclo", Estilo.COLOR_PRIMARIO, escucha));
+
+        tarjeta.add(panel, BorderLayout.CENTER);
+        return tarjeta;
     }
 
     private JPanel crearPanelPredeterminados(ActionListener escucha) {
-        JPanel panel = new JPanel(new GridLayout(1, 3, 5, 5));
-        panel.setBackground(Estilo.COLOR_FONDO);
-        panel.setBorder(BorderFactory.createTitledBorder("Cursos predeterminados (del ciclo elegido arriba)"));
+        JPanel tarjeta = Estilo.crearPanelTarjeta("Cursos predeterminados (del ciclo elegido arriba)");
 
-        txtMetaPredeterminada = new JTextField("14", 5);
+        JPanel panel = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 10, 2));
+        panel.setBackground(Estilo.COLOR_TARJETA);
+
+        txtMetaPredeterminada = crearCampo("14", 6);
         panel.add(etiqueta("Meta de promedio (0 a 20):"));
         panel.add(txtMetaPredeterminada);
-        panel.add(crearBoton("Cargar cursos predeterminados", escucha));
-        return panel;
+        panel.add(crearBotonPrincipal("Cargar cursos predeterminados", Estilo.COLOR_PRIMARIO, escucha));
+
+        tarjeta.add(panel, BorderLayout.CENTER);
+        return tarjeta;
     }
 
     private JPanel crearPanelCursoManual(ActionListener escucha) {
-        JPanel panel = new JPanel(new BorderLayout(5, 5));
-        panel.setBackground(Estilo.COLOR_FONDO);
-        panel.setBorder(BorderFactory.createTitledBorder("Curso manual (los 6 porcentajes deben sumar 100)"));
+        JPanel tarjeta = Estilo.crearPanelTarjeta("Curso manual (los 6 porcentajes deben sumar 100)");
 
-        txtCodigo = new JTextField(8);
-        txtNombreCurso = new JTextField(12);
-        txtCreditos = new JTextField(4);
-        txtMetaManual = new JTextField("14", 4);
-        txtCont1 = new JTextField(4);
-        txtExam1 = new JTextField(4);
-        txtCont2 = new JTextField(4);
-        txtExam2 = new JTextField(4);
-        txtCont3 = new JTextField(4);
-        txtExam3 = new JTextField(4);
+        JPanel panel = new JPanel(new BorderLayout(8, 12));
+        panel.setBackground(Estilo.COLOR_TARJETA);
 
-        JPanel datos = new JPanel(new GridLayout(2, 4, 5, 5));
-        datos.setBackground(Estilo.COLOR_FONDO);
+        txtCodigo = crearCampo(10);
+        txtNombreCurso = crearCampo(14);
+        txtCreditos = crearCampo(5);
+        txtMetaManual = crearCampo("14", 5);
+        txtCont1 = crearCampo(4);
+        txtExam1 = crearCampo(4);
+        txtCont2 = crearCampo(4);
+        txtExam2 = crearCampo(4);
+        txtCont3 = crearCampo(4);
+        txtExam3 = crearCampo(4);
+
+        JPanel datos = new JPanel(new GridLayout(2, 4, 10, 8));
+        datos.setBackground(Estilo.COLOR_TARJETA);
         agregarCelda(datos, "Código:", txtCodigo);
         agregarCelda(datos, "Nombre:", txtNombreCurso);
         agregarCelda(datos, "Créditos (1 a 10):", txtCreditos);
         agregarCelda(datos, "Meta (0 a 20):", txtMetaManual);
 
-        JPanel porcentajes = new JPanel(new GridLayout(2, 6, 5, 5));
-        porcentajes.setBackground(Estilo.COLOR_FONDO);
+        JPanel porcentajes = new JPanel(new GridLayout(2, 6, 8, 6));
+        porcentajes.setBackground(Estilo.COLOR_TARJETA);
         porcentajes.add(etiqueta("Continua 1 %"));
         porcentajes.add(etiqueta("Examen 1 %"));
         porcentajes.add(etiqueta("Continua 2 %"));
@@ -182,30 +173,45 @@ public class VentanaAcademica extends JFrame {
         porcentajes.add(txtExam3);
 
         JPanel boton = new JPanel(new GridLayout(1, 1));
-        boton.setBackground(Estilo.COLOR_FONDO);
-        boton.add(crearBoton("Agregar curso manual", escucha));
+        boton.setBackground(Estilo.COLOR_TARJETA);
+        boton.add(crearBotonPrincipal("Agregar curso manual", Estilo.COLOR_PRIMARIO, escucha));
 
         panel.add(datos, BorderLayout.NORTH);
         panel.add(porcentajes, BorderLayout.CENTER);
         panel.add(boton, BorderLayout.SOUTH);
-        return panel;
+
+        tarjeta.add(panel, BorderLayout.CENTER);
+        return tarjeta;
     }
 
     private JPanel crearPanelCorregir(ActionListener escucha) {
-        JPanel panel = new JPanel(new GridLayout(1, 5, 5, 5));
-        panel.setBackground(Estilo.COLOR_FONDO);
-        panel.setBorder(BorderFactory.createTitledBorder("Corregir (usa el curso y ciclo elegidos arriba)"));
+        JPanel tarjeta = Estilo.crearPanelTarjeta("Corregir (usa el curso y ciclo elegidos arriba)");
 
-        txtNuevaMeta = new JTextField(4);
-        panel.add(crearBoton("Quitar curso", escucha));
-        panel.add(crearBoton("Quitar ciclo", escucha));
+        JPanel panel = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 10, 2));
+        panel.setBackground(Estilo.COLOR_TARJETA);
+
+        txtNuevaMeta = crearCampo(5);
+        panel.add(crearBotonPrincipal("Quitar curso", Estilo.COLOR_DESAPROBADO, escucha));
+        panel.add(crearBotonPrincipal("Quitar ciclo", Estilo.COLOR_DESAPROBADO, escucha));
         panel.add(etiqueta("Nueva meta:"));
         panel.add(txtNuevaMeta);
-        panel.add(crearBoton("Cambiar meta", escucha));
-        return panel;
+        panel.add(crearBotonSecundario("Cambiar meta", escucha));
+
+        tarjeta.add(panel, BorderLayout.CENTER);
+        return tarjeta;
     }
 
-    // ---------- Ayudas de construcción ----------
+    private JTextField crearCampo(int columnas) {
+        JTextField campo = new JTextField(columnas);
+        Estilo.estilizarCampo(campo);
+        return campo;
+    }
+
+    private JTextField crearCampo(String textoInicial, int columnas) {
+        JTextField campo = new JTextField(textoInicial, columnas);
+        Estilo.estilizarCampo(campo);
+        return campo;
+    }
 
     private JLabel etiqueta(String texto) {
         JLabel l = new JLabel(texto);
@@ -214,8 +220,17 @@ public class VentanaAcademica extends JFrame {
         return l;
     }
 
-    private JButton crearBoton(String texto, ActionListener escucha) {
+    private JButton crearBotonPrincipal(String texto, Color colorFondo, ActionListener escucha) {
         JButton b = new JButton(texto);
+        Estilo.estilizarBoton(b, colorFondo);
+        b.setActionCommand(texto);
+        b.addActionListener(escucha);
+        return b;
+    }
+
+    private JButton crearBotonSecundario(String texto, ActionListener escucha) {
+        JButton b = new JButton(texto);
+        Estilo.estilizarBotonSecundario(b);
         b.setActionCommand(texto);
         b.addActionListener(escucha);
         return b;
@@ -231,8 +246,6 @@ public class VentanaAcademica extends JFrame {
         panel.add(campo);
     }
 
-    // ---------- Mensajes ----------
-
     private void mostrarError(String mensaje) {
         JOptionPane.showMessageDialog(this, mensaje, "Error", JOptionPane.ERROR_MESSAGE);
     }
@@ -241,19 +254,15 @@ public class VentanaAcademica extends JFrame {
         JOptionPane.showMessageDialog(this, mensaje, "Aviso", JOptionPane.INFORMATION_MESSAGE);
     }
 
-    // Muestra el error y deja el cursor en el campo que falló (los demás conservan lo escrito)
     private void errorEnCampo(String mensaje, JTextField campo) {
         mostrarError(mensaje);
         campo.requestFocus();
     }
 
-    // Acepta coma o punto decimal. Lanza NumberFormatException si no es número
     private double leerNumero(JTextField campo) {
         String texto = campo.getText().trim().replace(',', '.');
         return Double.parseDouble(texto);
     }
-
-    // ---------- Acciones ----------
 
     private void registrarEstudiante() {
         String nombres = txtNombres.getText().trim();
@@ -263,7 +272,6 @@ public class VentanaAcademica extends JFrame {
         String correo = txtCorreo.getText().trim();
         String carrera = txtCarrera.getText().trim();
 
-        // 1. DNI
         try {
             dni = Persona.validarDni(dni);
         } catch (IllegalArgumentException e) {
@@ -275,7 +283,6 @@ public class VentanaAcademica extends JFrame {
             return;
         }
 
-        // 2. CUI
         try {
             cui = Estudiante.validarCui(cui);
         } catch (IllegalArgumentException e) {
@@ -287,7 +294,6 @@ public class VentanaAcademica extends JFrame {
             return;
         }
 
-        // 3. Correo
         try {
             correo = Estudiante.validarCorreoInstitucional(correo);
         } catch (IllegalArgumentException e) {
@@ -295,7 +301,6 @@ public class VentanaAcademica extends JFrame {
             return;
         }
 
-        // 4. Textos que no pueden estar vacíos
         if (nombres.isEmpty()) {
             errorEnCampo("Los nombres no pueden estar vacíos.", txtNombres);
             return;
@@ -309,7 +314,6 @@ public class VentanaAcademica extends JFrame {
             return;
         }
 
-        // 5. Todo válido: se crea y se registra
         try {
             Estudiante estudiante = new Estudiante(nombres, apellidos, dni, correo, cui, carrera);
             gestor.agregarEstudiante(estudiante);
@@ -356,7 +360,6 @@ public class VentanaAcademica extends JFrame {
             mostrarError(e.getMessage());
         }
     }
-
     private void cargarPredeterminados() {
         Ciclo ciclo = selector.getCiclo();
         if (ciclo == null) {
@@ -520,8 +523,6 @@ public class VentanaAcademica extends JFrame {
         }
     }
 
-    // ---------- Un solo listener para todos los botones ----------
-
     private class Escucha implements ActionListener {
         @Override
         public void actionPerformed(ActionEvent e) {
@@ -545,5 +546,4 @@ public class VentanaAcademica extends JFrame {
             }
         }
     }
-
 }
