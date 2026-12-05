@@ -51,6 +51,7 @@ public class Curso implements Calculable, Serializable {
     public int getCreditos() { return creditos; }
     public double getMetaPromedio() { return metaPromedio; }
     public ArrayList<Evaluacion> getEvaluaciones() { return evaluaciones; }
+    public EstrategiaPromedio getEstrategia() { return estrategia; }
 
     // Cambia la meta de promedio (0 a 20)
     public void setMetaPromedio(double metaPromedio) {
