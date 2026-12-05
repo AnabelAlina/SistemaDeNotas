@@ -1,11 +1,13 @@
 package gui;
 
+import java.awt.BorderLayout;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.util.ArrayList;
 
 import javax.swing.JComboBox;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 import app.GestorNotas;
@@ -48,29 +50,49 @@ public class SelectorCurso extends JPanel {
         this.oyentes = new ArrayList<>();
         this.cargando = false;
 
-        setLayout(new GridLayout(1, 3, 5, 5));
+        setLayout(new BorderLayout());
         setBackground(Estilo.COLOR_FONDO);
 
         comboEstudiante = new JComboBox<>();
         comboCiclo = new JComboBox<>();
         comboCurso = new JComboBox<>();
-        comboEstudiante.setFont(Estilo.FUENTE_NORMAL);
-        comboCiclo.setFont(Estilo.FUENTE_NORMAL);
-        comboCurso.setFont(Estilo.FUENTE_NORMAL);
+        Estilo.estilizarCombo(comboEstudiante);
+        Estilo.estilizarCombo(comboCiclo);
+        Estilo.estilizarCombo(comboCurso);
 
         Escucha escucha = new Escucha();
         comboEstudiante.addActionListener(escucha);
         comboCiclo.addActionListener(escucha);
         comboCurso.addActionListener(escucha);
 
-        add(comboEstudiante);
-        add(comboCiclo);
-        add(comboCurso);
+        JPanel tarjeta = Estilo.crearPanelTarjeta("Selección Académica");
+        JPanel filaCombos = new JPanel(new GridLayout(1, 3, 12, 0));
+        filaCombos.setBackground(Estilo.COLOR_TARJETA);
+
+        filaCombos.add(crearBloqueSelector("Estudiante:", comboEstudiante));
+        filaCombos.add(crearBloqueSelector("Ciclo:", comboCiclo));
+        filaCombos.add(crearBloqueSelector("Curso:", comboCurso));
+
+        tarjeta.add(filaCombos, BorderLayout.CENTER);
+        add(tarjeta, BorderLayout.CENTER);
 
         // Primera carga (sin avisar a nadie: todavía no hay oyentes)
         cargando = true;
         llenarEstudiantes(null, null, null);
         cargando = false;
+    }
+
+    private JPanel crearBloqueSelector(String etiqueta, JComboBox<String> combo) {
+        JPanel bloque = new JPanel(new BorderLayout(0, 4));
+        bloque.setBackground(Estilo.COLOR_TARJETA);
+
+        JLabel lbl = new JLabel(etiqueta);
+        lbl.setFont(Estilo.FUENTE_PEQUENA);
+        lbl.setForeground(Estilo.COLOR_TEXTO_SUAVE);
+
+        bloque.add(lbl, BorderLayout.NORTH);
+        bloque.add(combo, BorderLayout.CENTER);
+        return bloque;
     }
 
     // ---------- Lo que devuelven los combos ----------
@@ -201,6 +223,4 @@ public class SelectorCurso extends JPanel {
             avisar();
         }
     }
-
-    
 }
