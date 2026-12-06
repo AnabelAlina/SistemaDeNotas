@@ -8,11 +8,14 @@ import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import modelo.Ciclo;
 import modelo.Curso;
@@ -65,7 +68,11 @@ public class VentanaAcademica extends JFrame {
         centro.add(arriba, BorderLayout.NORTH);
         centro.add(crearPanelCursoManual(escucha), BorderLayout.CENTER);
         centro.add(crearPanelCorregir(escucha), BorderLayout.SOUTH);
-        contenedor.add(centro, BorderLayout.CENTER);
+        JScrollPane scrollCentro = new JScrollPane(centro);
+        scrollCentro.setBorder(BorderFactory.createEmptyBorder());
+        scrollCentro.getViewport().setBackground(Estilo.COLOR_FONDO);
+        scrollCentro.getVerticalScrollBar().setUnitIncrement(16);
+        contenedor.add(scrollCentro, BorderLayout.CENTER);
 
         add(contenedor, BorderLayout.CENTER);
         setVisible(true);
@@ -136,9 +143,6 @@ public class VentanaAcademica extends JFrame {
     private JPanel crearPanelCursoManual(ActionListener escucha) {
         JPanel tarjeta = Estilo.crearPanelTarjeta("Curso manual (los 6 porcentajes deben sumar 100)");
 
-        JPanel panel = new JPanel(new BorderLayout(8, 12));
-        panel.setBackground(Estilo.COLOR_TARJETA);
-
         txtCodigo = crearCampo(10);
         txtNombreCurso = crearCampo(14);
         txtCreditos = crearCampo(5);
@@ -150,40 +154,50 @@ public class VentanaAcademica extends JFrame {
         txtCont3 = crearCampo(4);
         txtExam3 = crearCampo(4);
 
-        JPanel datos = new JPanel(new GridLayout(2, 4, 10, 8));
+        // Cada dato lleva su etiqueta ENCIMA del campo: el campo usa todo el ancho de su columna
+        JPanel datos = new JPanel(new GridLayout(1, 4, 10, 0));
         datos.setBackground(Estilo.COLOR_TARJETA);
-        agregarCelda(datos, "Código:", txtCodigo);
-        agregarCelda(datos, "Nombre:", txtNombreCurso);
-        agregarCelda(datos, "Créditos (1 a 10):", txtCreditos);
-        agregarCelda(datos, "Meta (0 a 20):", txtMetaManual);
+        datos.add(crearBloqueCampo("Código:", txtCodigo));
+        datos.add(crearBloqueCampo("Nombre:", txtNombreCurso));
+        datos.add(crearBloqueCampo("Créditos (1 a 10):", txtCreditos));
+        datos.add(crearBloqueCampo("Meta (0 a 20):", txtMetaManual));
 
-        JPanel porcentajes = new JPanel(new GridLayout(2, 6, 8, 6));
+        JPanel porcentajes = new JPanel(new GridLayout(1, 6, 8, 0));
         porcentajes.setBackground(Estilo.COLOR_TARJETA);
-        porcentajes.add(etiqueta("Continua 1 %"));
-        porcentajes.add(etiqueta("Examen 1 %"));
-        porcentajes.add(etiqueta("Continua 2 %"));
-        porcentajes.add(etiqueta("Examen 2 %"));
-        porcentajes.add(etiqueta("Continua 3 %"));
-        porcentajes.add(etiqueta("Examen 3 %"));
-        porcentajes.add(txtCont1);
-        porcentajes.add(txtExam1);
-        porcentajes.add(txtCont2);
-        porcentajes.add(txtExam2);
-        porcentajes.add(txtCont3);
-        porcentajes.add(txtExam3);
+        porcentajes.add(crearBloqueCampo("Continua 1 %", txtCont1));
+        porcentajes.add(crearBloqueCampo("Examen 1 %", txtExam1));
+        porcentajes.add(crearBloqueCampo("Continua 2 %", txtCont2));
+        porcentajes.add(crearBloqueCampo("Examen 2 %", txtExam2));
+        porcentajes.add(crearBloqueCampo("Continua 3 %", txtCont3));
+        porcentajes.add(crearBloqueCampo("Examen 3 %", txtExam3));
 
         JPanel boton = new JPanel(new GridLayout(1, 1));
         boton.setBackground(Estilo.COLOR_TARJETA);
         boton.add(crearBotonPrincipal("Agregar curso manual", Estilo.COLOR_PRIMARIO, escucha));
 
-        panel.add(datos, BorderLayout.NORTH);
-        panel.add(porcentajes, BorderLayout.CENTER);
-        panel.add(boton, BorderLayout.SOUTH);
+        // Apilado vertical: cada fila conserva su altura natural y nada se comprime
+        JPanel panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setBackground(Estilo.COLOR_TARJETA);
+        panel.add(datos);
+        panel.add(Box.createVerticalStrut(12));
+        panel.add(porcentajes);
+        panel.add(Box.createVerticalStrut(12));
+        panel.add(boton);
 
         tarjeta.add(panel, BorderLayout.CENTER);
         return tarjeta;
     }
 
+    // Etiqueta arriba y campo debajo, con la altura que el campo necesita
+    private JPanel crearBloqueCampo(String texto, JTextField campo) {
+        JPanel bloque = new JPanel(new BorderLayout(0, 4));
+        bloque.setBackground(Estilo.COLOR_TARJETA);
+        bloque.add(etiqueta(texto), BorderLayout.NORTH);
+        bloque.add(campo, BorderLayout.CENTER);
+        return bloque;
+    }
+    
     private JPanel crearPanelCorregir(ActionListener escucha) {
         JPanel tarjeta = Estilo.crearPanelTarjeta("Corregir (usa el curso y ciclo elegidos arriba)");
 

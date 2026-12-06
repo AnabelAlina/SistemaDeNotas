@@ -114,7 +114,15 @@ public final class Estilo {
         combo.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         combo.setBorder(BorderFactory.createLineBorder(COLOR_BORDE, 1));
     }
-
+    /**
+     * Crea una etiqueta de ayuda corta (texto pequeño y suave) para explicar un control.
+     */
+    public static JLabel crearEtiquetaAyuda(String texto) {
+        JLabel ayuda = new JLabel(texto);
+        ayuda.setFont(FUENTE_PEQUENA);
+        ayuda.setForeground(COLOR_TEXTO_SUAVE);
+        return ayuda;
+    }
     /**
      * Crea un panel tipo tarjeta blanca con borde sutil, padding y título opcional.
      */

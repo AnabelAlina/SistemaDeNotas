@@ -71,7 +71,7 @@ public class SelectorCurso extends JPanel {
 
         filaCombos.add(crearBloqueSelector("Estudiante:", comboEstudiante));
         filaCombos.add(crearBloqueSelector("Ciclo:", comboCiclo));
-        filaCombos.add(crearBloqueSelector("Curso:", comboCurso));
+        filaCombos.add(crearBloqueSelector("Curso:", comboCurso, "Elige el curso para ver y registrar sus notas"));
 
         tarjeta.add(filaCombos, BorderLayout.CENTER);
         add(tarjeta, BorderLayout.CENTER);
@@ -83,6 +83,11 @@ public class SelectorCurso extends JPanel {
     }
 
     private JPanel crearBloqueSelector(String etiqueta, JComboBox<String> combo) {
+        return crearBloqueSelector(etiqueta, combo, null);
+    }
+
+    // Igual que el anterior, pero con una frase corta de ayuda al lado de la etiqueta
+    private JPanel crearBloqueSelector(String etiqueta, JComboBox<String> combo, String ayuda) {
         JPanel bloque = new JPanel(new BorderLayout(0, 4));
         bloque.setBackground(Estilo.COLOR_TARJETA);
 
@@ -90,7 +95,14 @@ public class SelectorCurso extends JPanel {
         lbl.setFont(Estilo.FUENTE_PEQUENA);
         lbl.setForeground(Estilo.COLOR_TEXTO_SUAVE);
 
-        bloque.add(lbl, BorderLayout.NORTH);
+        JPanel encabezado = new JPanel(new BorderLayout(8, 0));
+        encabezado.setBackground(Estilo.COLOR_TARJETA);
+        encabezado.add(lbl, BorderLayout.WEST);
+        if (ayuda != null) {
+            encabezado.add(Estilo.crearEtiquetaAyuda(ayuda), BorderLayout.CENTER);
+        }
+
+        bloque.add(encabezado, BorderLayout.NORTH);
         bloque.add(combo, BorderLayout.CENTER);
         return bloque;
     }
