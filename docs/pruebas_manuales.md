@@ -28,17 +28,17 @@ En la columna **Resultado** anota `OK` o `FALLO: qué pasó`. Los casos que fall
 | 19 | Análisis de notas | En *Estadísticas de tus notas* cambiar el selector entre *Este curso*, *Todo el ciclo* y *Todo mi historial (acumulado)* | El texto se actualiza en cada opción; sin notas en el alcance elegido avisa que aún no hay notas | OK |
 | 20 | Ventana principal | Con PostgreSQL creado según el README: configurar la conexión, elegir formato *PostgreSQL*, pulsar *Guardar datos*, cerrar la aplicación, abrirla, volver a conectar y pulsar *Cargar datos* | Los mismos datos (estudiante, ciclo, cursos, notas) vuelven de la base; sin conexión sale un mensaje de error claro | OK |
 | 21 | Ventana principal | Con la base conectada, guardar en PostgreSQL y revisar las tablas en psql o pgAdmin | Hay filas en `estudiante`, `ciclo`, `curso` y `evaluacion` (y `trabajo_continua` si hay trabajos); guardar de nuevo reemplaza el contenido, no lo duplica | OK |
-| 22 | Las 4 ventanas | Revisar *Gestión académica*, *Registro de notas*, *Análisis de notas* y *Ventana principal* a pantalla completa | Se ven tarjetas, colores y letras de la misma línea visual; no hay textos cortados ni secciones aplastadas | FALLO: en Gestión académica la sección "Curso manual" queda cortada a pantalla completa (ver *Fallos encontrados*). Las otras ventanas, OK |
+| 22 | Las 4 ventanas | Revisar *Gestión académica*, *Registro de notas*, *Análisis de notas* y *Ventana principal* a pantalla completa | Se ven tarjetas, colores y letras de la misma línea visual; no hay textos cortados ni secciones aplastadas | OK (tras la corrección de Gestión académica; ver *Fallos encontrados*) |
 | 23 | Registro de notas y Análisis | En una pantalla de poca altura (o reduciendo la ventana), abrir ambas ventanas | Aparece barra de desplazamiento vertical, sin barra horizontal; todo el contenido se alcanza al desplazar | OK |
 
 ## Fallos encontrados
 
-- **Caso 22 (Gestión académica):** se esperaba que la ventana se viera completa y ordenada a pantalla completa. La sección "Curso manual" queda aplastada y cortada. Es un detalle de `VentanaAcademica`, fuera de las ventanas rediseñadas en esta ronda; se avisó a quien mantiene ese archivo para que lo revise.
+- **Caso 22 (Gestión académica), corregido:** en la primera prueba, a pantalla completa, la sección "Curso manual" quedaba aplastada y cortada, y el selector de curso no explicaba su función. Se corrigió en el PR #27 y el caso se repitió sobre `main` (commit `e075ecc`): ahora se ve completa y queda OK.
 - Los demás casos no tuvieron fallos.
 
 ## Datos de la prueba
 
 - Fecha: 6/12/2026
 - Quién probó: Ayelen Choquecota (casos 7, 9, 12, 14, 19, 22 y 23) y Karol Mamani (casos 20 y 21). Los casos 1 a 6, 8, 10, 11 y 13 a 18 son de la ronda anterior.
-- Versión (rama o commit): `main`, commit `9bbbdf7`
+- Versión (rama o commit): `main`, commit `9bbbdf7`; el caso 22 se repitió en el commit `e075ecc`
 - Sistema operativo y versión de Java (`java -version`): Windows 10 (10.0.19045) con Java 26.0.1 (Ayelen); Windows con Java 26.0.2.1 (Karol). El código compila también con `--release 17`.
