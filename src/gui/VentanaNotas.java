@@ -2,7 +2,11 @@ package gui;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.GridLayout;
+import java.awt.LayoutManager;
+import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.util.ArrayList;
@@ -15,12 +19,16 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JTextField;
+import javax.swing.JViewport;
+import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
 
 import app.GestorNotas;
 import calculos.EstadoCurso;
 import calculos.EvaluadorCurso;
+import calculos.SimuladorNotas;
 import evaluaciones.Continua;
 import evaluaciones.Evaluacion;
 import evaluaciones.Examen;
@@ -40,6 +48,7 @@ public class VentanaNotas extends JFrame {
     private GestorNotas gestor;
     private SelectorCurso selector;
     private EvaluadorCurso evaluador;
+    private SimuladorNotas simulador;
 
     // Controles para Examen 1, 2 y 3
     private JLabel[] lblExamenInfo;
@@ -67,8 +76,9 @@ public class VentanaNotas extends JFrame {
     private JTextField txtSustiNota;
     private JButton btnSustiGuardar;
 
-    // Resumen inferior
+    // Resumen inferior: insignia con puntos acumulados + línea de detalle
     private JLabel lblPromedioCurso;
+    private JLabel lblDetallePromedio;
 
     public VentanaNotas(GestorNotas gestor) {
         super("Registro de notas");
@@ -77,17 +87,18 @@ public class VentanaNotas extends JFrame {
         }
         this.gestor = gestor;
         this.evaluador = new EvaluadorCurso();
+        this.simulador = new SimuladorNotas();
         this.continuasActuales = new ArrayList<>();
         this.trabajosActuales = new ArrayList<>();
         this.cargandoCombos = false;
 
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setSize(920, 680);
+        setSize(980, 700);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout(10, 10));
         getContentPane().setBackground(Estilo.COLOR_FONDO);
 
-        // NORTH: selector encadenado
+        // NORTH: selector encadenado (con margen lateral para alinear con el resto)
         selector = new SelectorCurso(gestor);
         selector.addActionListener(new ActionListener() {
             @Override
@@ -95,23 +106,46 @@ public class VentanaNotas extends JFrame {
                 actualizarVista();
             }
         });
-        add(selector, BorderLayout.NORTH);
+        JPanel norte = new JPanel(new BorderLayout());
+        norte.setBackground(Estilo.COLOR_FONDO);
+        norte.setBorder(BorderFactory.createEmptyBorder(10, 10, 0, 10));
+        norte.add(selector, BorderLayout.CENTER);
+        add(norte, BorderLayout.NORTH);
 
-        // CENTER: exámenes arriba, continuas al medio, sustitutorio abajo
-        JPanel centro = new JPanel(new BorderLayout(8, 8));
+        // CENTER: exámenes arriba, continuas al medio, sustitutorio abajo.
+        // Va dentro de un JScrollPane: si la pantalla es baja, aparece scroll y nada se corta.
+        JPanel centro = new PanelAjustado(new BorderLayout(0, 10));
         centro.setBackground(Estilo.COLOR_FONDO);
-        centro.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));
         centro.add(crearPanelExamenes(), BorderLayout.NORTH);
         centro.add(crearPanelContinua(), BorderLayout.CENTER);
         centro.add(crearPanelSustitutorio(), BorderLayout.SOUTH);
-        add(centro, BorderLayout.CENTER);
 
-        // SOUTH: promedio actual del curso
-        lblPromedioCurso = new JLabel("Promedio actual del curso: --", SwingConstants.CENTER);
+        JScrollPane scroll = new JScrollPane(centro);
+        scroll.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
+        scroll.setBackground(Estilo.COLOR_FONDO);
+        scroll.getViewport().setBackground(Estilo.COLOR_FONDO);
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+        add(scroll, BorderLayout.CENTER);
+
+        // SOUTH: puntos acumulados del curso, destacados como insignia, y su detalle
+        lblPromedioCurso = new JLabel("Puntos acumulados: --", SwingConstants.CENTER);
         lblPromedioCurso.setFont(Estilo.FUENTE_TITULO);
-        lblPromedioCurso.setForeground(Estilo.COLOR_TEXTO);
-        lblPromedioCurso.setBorder(BorderFactory.createEmptyBorder(5, 10, 10, 10));
-        add(lblPromedioCurso, BorderLayout.SOUTH);
+        lblPromedioCurso.setOpaque(true);
+        lblPromedioCurso.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Estilo.COLOR_BORDE, 1),
+                BorderFactory.createEmptyBorder(10, 16, 10, 16)));
+        pintarPromedio(Estilo.COLOR_TARJETA, Estilo.COLOR_TEXTO);
+
+        lblDetallePromedio = new JLabel(" ", SwingConstants.CENTER);
+        lblDetallePromedio.setFont(Estilo.FUENTE_PEQUENA);
+        lblDetallePromedio.setForeground(Estilo.COLOR_TEXTO_SUAVE);
+
+        JPanel sur = new JPanel(new BorderLayout(0, 4));
+        sur.setBackground(Estilo.COLOR_FONDO);
+        sur.setBorder(BorderFactory.createEmptyBorder(0, 10, 10, 10));
+        sur.add(lblPromedioCurso, BorderLayout.CENTER);
+        sur.add(lblDetallePromedio, BorderLayout.SOUTH);
+        add(sur, BorderLayout.SOUTH);
 
         actualizarVista();
         setVisible(true);
@@ -119,10 +153,25 @@ public class VentanaNotas extends JFrame {
 
     // ---------- Construcción de paneles ----------
 
+    // Etiqueta de texto normal sobre fondo de tarjeta
+    private JLabel crearEtiqueta(String texto) {
+        JLabel etiqueta = new JLabel(texto);
+        etiqueta.setFont(Estilo.FUENTE_NORMAL);
+        etiqueta.setForeground(Estilo.COLOR_TEXTO);
+        return etiqueta;
+    }
+
+    // Fila transparente sobre la tarjeta (fondo blanco)
+    private JPanel crearFila(int filas, int columnas, int espacioH, int espacioV) {
+        JPanel fila = new JPanel(new GridLayout(filas, columnas, espacioH, espacioV));
+        fila.setBackground(Estilo.COLOR_TARJETA);
+        return fila;
+    }
+
+    // Los tres exámenes van en una sola fila: cada uno es un bloque con su texto, su campo y su botón
     private JPanel crearPanelExamenes() {
-        JPanel panel = new JPanel(new GridLayout(3, 3, 8, 6));
-        panel.setBackground(Estilo.COLOR_FONDO);
-        panel.setBorder(BorderFactory.createTitledBorder("Exámenes de teoría (nota de 0 a 20)"));
+        JPanel tarjeta = Estilo.crearPanelTarjeta("Exámenes de teoría (nota de 0 a 20)");
+        JPanel fila = crearFila(1, 3, 14, 0);
 
         lblExamenInfo = new JLabel[3];
         txtExamenNota = new JTextField[3];
@@ -131,14 +180,13 @@ public class VentanaNotas extends JFrame {
 
         for (int i = 0; i < 3; i++) {
             final int indice = i;
-            lblExamenInfo[i] = new JLabel("Examen " + (i + 1) + ": --");
-            lblExamenInfo[i].setFont(Estilo.FUENTE_NORMAL);
-            lblExamenInfo[i].setForeground(Estilo.COLOR_TEXTO);
+            lblExamenInfo[i] = crearEtiqueta("Examen " + (i + 1) + ": --");
 
             txtExamenNota[i] = new JTextField(6);
-            txtExamenNota[i].setFont(Estilo.FUENTE_NORMAL);
+            Estilo.estilizarCampo(txtExamenNota[i]);
 
-            btnExamenGuardar[i] = new JButton("Guardar Examen " + (i + 1));
+            btnExamenGuardar[i] = new JButton("Guardar");
+            Estilo.estilizarBoton(btnExamenGuardar[i], Estilo.COLOR_PRIMARIO);
             btnExamenGuardar[i].addActionListener(new ActionListener() {
                 @Override
                 public void actionPerformed(ActionEvent e) {
@@ -146,26 +194,32 @@ public class VentanaNotas extends JFrame {
                 }
             });
 
-            panel.add(lblExamenInfo[i]);
-            panel.add(txtExamenNota[i]);
-            panel.add(btnExamenGuardar[i]);
+            JPanel entrada = crearFila(1, 2, 8, 0);
+            entrada.add(txtExamenNota[i]);
+            entrada.add(btnExamenGuardar[i]);
+
+            JPanel bloque = new JPanel(new BorderLayout(0, 6));
+            bloque.setBackground(Estilo.COLOR_TARJETA);
+            bloque.add(lblExamenInfo[i], BorderLayout.NORTH);
+            bloque.add(entrada, BorderLayout.CENTER);
+            fila.add(bloque);
         }
-        return panel;
+        tarjeta.add(fila, BorderLayout.CENTER);
+        return tarjeta;
     }
 
     private JPanel crearPanelContinua() {
-        JPanel panel = new JPanel(new GridLayout(4, 1, 6, 6));
-        panel.setBackground(Estilo.COLOR_FONDO);
-        panel.setBorder(BorderFactory.createTitledBorder("Evaluación Continua (trabajos internos suman 100%)"));
+        JPanel tarjeta = Estilo.crearPanelTarjeta("Evaluación Continua (trabajos internos suman 100%)");
+        JPanel filas = crearFila(3, 1, 0, 8);
 
         // Fila 1: selector de Continua 1, 2 o 3 + estado actual
-        JPanel fila1 = new JPanel(new GridLayout(1, 3, 8, 5));
-        fila1.setBackground(Estilo.COLOR_FONDO);
-        JLabel lblSel = new JLabel("Elegir continua:");
-        lblSel.setFont(Estilo.FUENTE_NORMAL);
+        JPanel fila1 = crearFila(1, 2, 10, 0);
+        JPanel izquierda = new JPanel(new BorderLayout(10, 0));
+        izquierda.setBackground(Estilo.COLOR_TARJETA);
+        JLabel lblSel = crearEtiqueta("Elegir continua:");
 
         comboContinua = new JComboBox<>();
-        comboContinua.setFont(Estilo.FUENTE_NORMAL);
+        Estilo.estilizarCombo(comboContinua);
         comboContinua.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -175,32 +229,31 @@ public class VentanaNotas extends JFrame {
             }
         });
 
-        lblContinuaEstado = new JLabel("Nota: -- | Peso usado: 0%");
-        lblContinuaEstado.setFont(Estilo.FUENTE_NORMAL);
-        lblContinuaEstado.setForeground(Estilo.COLOR_TEXTO);
+        lblContinuaEstado = crearEtiqueta("Nota: -- | Peso usado: 0%");
+        lblContinuaEstado.setFont(Estilo.FUENTE_SUBTITULO);
 
-        fila1.add(lblSel);
-        fila1.add(comboContinua);
+        izquierda.add(lblSel, BorderLayout.WEST);
+        izquierda.add(comboContinua, BorderLayout.CENTER);
+        fila1.add(izquierda);
         fila1.add(lblContinuaEstado);
 
         // Fila 2: agregar nuevo trabajo a la continua
-        JPanel fila2 = new JPanel(new GridLayout(1, 6, 6, 5));
-        fila2.setBackground(Estilo.COLOR_FONDO);
-        JLabel lblNom = new JLabel("Nuevo trabajo:");
-        lblNom.setFont(Estilo.FUENTE_NORMAL);
+        JPanel fila2 = crearFila(1, 6, 8, 0);
+        JLabel lblNom = crearEtiqueta("Nuevo trabajo:");
         txtTrabajoNombre = new JTextField(10);
-        txtTrabajoNombre.setFont(Estilo.FUENTE_NORMAL);
+        Estilo.estilizarCampo(txtTrabajoNombre);
 
-        JLabel lblPeso = new JLabel("Peso interno (%):");
-        lblPeso.setFont(Estilo.FUENTE_NORMAL);
+        JLabel lblPeso = crearEtiqueta("Peso interno (%):");
         txtTrabajoPeso = new JTextField(4);
-        txtTrabajoPeso.setFont(Estilo.FUENTE_NORMAL);
+        Estilo.estilizarCampo(txtTrabajoPeso);
 
         chkTrabajoGrupal = new JCheckBox("Es grupal");
-        chkTrabajoGrupal.setBackground(Estilo.COLOR_FONDO);
+        chkTrabajoGrupal.setBackground(Estilo.COLOR_TARJETA);
+        chkTrabajoGrupal.setForeground(Estilo.COLOR_TEXTO);
         chkTrabajoGrupal.setFont(Estilo.FUENTE_NORMAL);
 
         btnAgregarTrabajo = new JButton("Agregar trabajo");
+        Estilo.estilizarBoton(btnAgregarTrabajo, Estilo.COLOR_PRIMARIO);
         btnAgregarTrabajo.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -215,14 +268,13 @@ public class VentanaNotas extends JFrame {
         fila2.add(chkTrabajoGrupal);
         fila2.add(btnAgregarTrabajo);
 
-        // Fila 3: elegir trabajo registrado para calificar o quitar
-        JPanel fila3 = new JPanel(new GridLayout(1, 2, 8, 5));
-        fila3.setBackground(Estilo.COLOR_FONDO);
-        JLabel lblTrab = new JLabel("Trabajo registrado:");
-        lblTrab.setFont(Estilo.FUENTE_NORMAL);
+        // Fila 3: trabajo registrado (a la izquierda) + su nota y botones (a la derecha)
+        JPanel fila3 = new JPanel(new BorderLayout(10, 0));
+        fila3.setBackground(Estilo.COLOR_TARJETA);
+        JLabel lblTrab = crearEtiqueta("Trabajo registrado:");
 
         comboTrabajos = new JComboBox<>();
-        comboTrabajos.setFont(Estilo.FUENTE_NORMAL);
+        Estilo.estilizarCombo(comboTrabajos);
         comboTrabajos.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -232,19 +284,13 @@ public class VentanaNotas extends JFrame {
             }
         });
 
-        fila3.add(lblTrab);
-        fila3.add(comboTrabajos);
+        JLabel lblNotaT = crearEtiqueta("Nota (0-20):");
 
-        // Fila 4: nota del trabajo + botones guardar nota / quitar trabajo
-        JPanel fila4 = new JPanel(new GridLayout(1, 4, 8, 5));
-        fila4.setBackground(Estilo.COLOR_FONDO);
-        JLabel lblNotaT = new JLabel("Nota del trabajo (0-20):");
-        lblNotaT.setFont(Estilo.FUENTE_NORMAL);
+        txtTrabajoNota = new JTextField(5);
+        Estilo.estilizarCampo(txtTrabajoNota);
 
-        txtTrabajoNota = new JTextField(6);
-        txtTrabajoNota.setFont(Estilo.FUENTE_NORMAL);
-
-        btnGuardarNotaTrabajo = new JButton("Guardar nota trabajo");
+        btnGuardarNotaTrabajo = new JButton("Guardar nota");
+        Estilo.estilizarBoton(btnGuardarNotaTrabajo, Estilo.COLOR_PRIMARIO);
         btnGuardarNotaTrabajo.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -253,6 +299,7 @@ public class VentanaNotas extends JFrame {
         });
 
         btnQuitarTrabajo = new JButton("Quitar trabajo");
+        Estilo.estilizarBotonSecundario(btnQuitarTrabajo);
         btnQuitarTrabajo.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -260,40 +307,44 @@ public class VentanaNotas extends JFrame {
             }
         });
 
-        fila4.add(lblNotaT);
-        fila4.add(txtTrabajoNota);
-        fila4.add(btnGuardarNotaTrabajo);
-        fila4.add(btnQuitarTrabajo);
+        JPanel derecha = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        derecha.setBackground(Estilo.COLOR_TARJETA);
+        derecha.add(lblNotaT);
+        derecha.add(txtTrabajoNota);
+        derecha.add(btnGuardarNotaTrabajo);
+        derecha.add(btnQuitarTrabajo);
 
-        panel.add(fila1);
-        panel.add(fila2);
-        panel.add(fila3);
-        panel.add(fila4);
-        return panel;
+        fila3.add(lblTrab, BorderLayout.WEST);
+        fila3.add(comboTrabajos, BorderLayout.CENTER);
+        fila3.add(derecha, BorderLayout.EAST);
+
+        filas.add(fila1);
+        filas.add(fila2);
+        filas.add(fila3);
+        tarjeta.add(filas, BorderLayout.CENTER);
+        return tarjeta;
     }
 
     private JPanel crearPanelSustitutorio() {
-        JPanel panel = new JPanel(new BorderLayout(8, 6));
-        panel.setBackground(Estilo.COLOR_FONDO);
-        panel.setBorder(BorderFactory.createTitledBorder("Examen Sustitutorio (opcional)"));
+        JPanel tarjeta = Estilo.crearPanelTarjeta("Examen Sustitutorio (opcional)");
+        JPanel contenido = new JPanel(new BorderLayout(0, 8));
+        contenido.setBackground(Estilo.COLOR_TARJETA);
 
         JLabel ayuda = new JLabel(
                 "Reemplaza la nota más baja entre Examen 1 y Examen 2 (nunca Examen 3), solo si la mejora.");
-        ayuda.setFont(Estilo.FUENTE_NORMAL);
-        ayuda.setForeground(Estilo.COLOR_TEXTO);
-        panel.add(ayuda, BorderLayout.NORTH);
+        ayuda.setFont(Estilo.FUENTE_PEQUENA);
+        ayuda.setForeground(Estilo.COLOR_TEXTO_SUAVE);
+        contenido.add(ayuda, BorderLayout.NORTH);
 
-        JPanel fila = new JPanel(new GridLayout(1, 3, 8, 8));
-        fila.setBackground(Estilo.COLOR_FONDO);
+        JPanel fila = crearFila(1, 3, 10, 0);
 
-        lblSustiInfo = new JLabel("Sustitutorio: sin rendir");
-        lblSustiInfo.setFont(Estilo.FUENTE_NORMAL);
-        lblSustiInfo.setForeground(Estilo.COLOR_TEXTO);
+        lblSustiInfo = crearEtiqueta("Sustitutorio: sin rendir");
 
         txtSustiNota = new JTextField(6);
-        txtSustiNota.setFont(Estilo.FUENTE_NORMAL);
+        Estilo.estilizarCampo(txtSustiNota);
 
         btnSustiGuardar = new JButton("Guardar Sustitutorio");
+        Estilo.estilizarBoton(btnSustiGuardar, Estilo.COLOR_ACENTO);
         btnSustiGuardar.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -304,9 +355,10 @@ public class VentanaNotas extends JFrame {
         fila.add(lblSustiInfo);
         fila.add(txtSustiNota);
         fila.add(btnSustiGuardar);
-        panel.add(fila, BorderLayout.CENTER);
+        contenido.add(fila, BorderLayout.CENTER);
 
-        return panel;
+        tarjeta.add(contenido, BorderLayout.CENTER);
+        return tarjeta;
     }
 
     // ---------- Actualización de datos ----------
@@ -330,8 +382,9 @@ public class VentanaNotas extends JFrame {
             txtSustiNota.setText("");
             txtSustiNota.setEnabled(false);
             btnSustiGuardar.setEnabled(false);
-            lblPromedioCurso.setText("Promedio actual del curso: --");
-            lblPromedioCurso.setForeground(Estilo.COLOR_TEXTO);
+            lblPromedioCurso.setText("Puntos acumulados: --");
+            lblDetallePromedio.setText(" ");
+            pintarPromedio(Estilo.COLOR_TARJETA, Estilo.COLOR_TEXTO);
             return;
         }
 
@@ -474,17 +527,47 @@ public class VentanaNotas extends JFrame {
         }
     }
 
-    // Promedio del curso y, debajo del mismo texto, su estado con el color de Estilo
+    // Colores de la insignia (solo presentación)
+    private void pintarPromedio(Color fondo, Color texto) {
+        lblPromedioCurso.setBackground(fondo);
+        lblPromedioCurso.setForeground(texto);
+    }
+
+    // "Para aprobar (10.5) te faltan X puntos" o aviso de que ya está asegurado
+    private String textoFaltan(double puntosGanados) {
+        double minimo = Curso.NOTA_MINIMA_APROBATORIA;
+        if (puntosGanados >= minimo - 0.0001) {
+            return "Ya aseguraste el mínimo para aprobar (" + minimo + ")";
+        }
+        return "Para aprobar (" + minimo + ") te faltan " + String.format("%.2f", minimo - puntosGanados)
+                + " puntos";
+    }
+
+    // Puntos acumulados del curso (nota x peso) y su estado: la insignia toma el color del estado.
+    // La línea de abajo explica el avance: promedio de lo rendido, % evaluado y lo que falta para aprobar.
     private void actualizarPromedio(Curso curso) {
         EstadoCurso estado = evaluador.estadoDe(curso);
+        double ganados = simulador.puntosGanados(curso);
+        double evaluado = Math.max(0, 100 - simulador.pesoPendiente(curso));
         if (estado == null) {
-            lblPromedioCurso.setText("Promedio actual del curso: sin notas");
-            lblPromedioCurso.setForeground(Estilo.COLOR_TEXTO);
+            lblPromedioCurso.setText("Puntos acumulados: 0.00 de 20 - sin notas todavía");
+            lblDetallePromedio.setText("Registra una nota para ver tu avance en este curso.");
+            pintarPromedio(Estilo.COLOR_TARJETA, Estilo.COLOR_TEXTO);
             return;
         }
-        lblPromedioCurso.setText(String.format("Promedio actual de %s: %.2f - %s",
-                curso.getNombre(), curso.calcularPromedio(), estado.getTexto()));
-        lblPromedioCurso.setForeground(colorDe(estado));
+        lblPromedioCurso.setText(String.format("Puntos acumulados: %.2f de 20 - %s",
+                ganados, textoEstado(estado)));
+        lblDetallePromedio.setText(String.format("Promedio de lo rendido: %.2f  ·  Evaluado: %.1f%%  ·  %s",
+                curso.calcularPromedio(), evaluado, textoFaltan(ganados)));
+        pintarPromedio(colorDe(estado), Color.WHITE);
+    }
+
+    // Texto de la insignia: "Vas aprobando" aclara que todavía no está asegurado
+    private String textoEstado(EstadoCurso estado) {
+        if (estado == EstadoCurso.VAS_APROBANDO) {
+            return estado.getTexto() + " (aún no asegurado)";
+        }
+        return estado.getTexto();
     }
 
     private Color colorDe(EstadoCurso estado) {
@@ -652,6 +735,41 @@ public class VentanaNotas extends JFrame {
             continua.quitarTrabajo(trabajo);
             actualizarDetalleContinua();
             actualizarPromedio(curso);
+        }
+    }
+
+    // Panel para el JScrollPane: siempre se ajusta al ANCHO de la ventana (nada se corta a los lados)
+    // y solo aparece scroll vertical cuando la pantalla es baja. Si sobra alto, se estira.
+    private static class PanelAjustado extends JPanel implements Scrollable {
+
+        PanelAjustado(LayoutManager layout) {
+            super(layout);
+        }
+
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(Rectangle visible, int orientacion, int direccion) {
+            return 16;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(Rectangle visible, int orientacion, int direccion) {
+            return 64;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return getParent() instanceof JViewport
+                    && getParent().getHeight() > getPreferredSize().height;
         }
     }
 }

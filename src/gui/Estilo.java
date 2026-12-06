@@ -39,7 +39,8 @@ public final class Estilo {
     public static final Font FUENTE_SUBTITULO = new Font("Segoe UI", Font.BOLD, 14);
     public static final Font FUENTE_NORMAL = new Font("Segoe UI", Font.PLAIN, 13);
     public static final Font FUENTE_PEQUENA = new Font("Segoe UI", Font.PLAIN, 12);
-
+    public static final Font FUENTE_MONO = new Font(Font.MONOSPACED, Font.PLAIN, 13);
+    
     private Estilo() {
         // No se instancia: solo contiene constantes y utilidades estáticas
     }
